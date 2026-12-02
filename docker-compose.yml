@@ -1,0 +1,177 @@
+# AgentVerse — full stack in real modes (gRPC agents, SOAP report, HTTP orchestrator, PostgreSQL).
+# Usage (repo root):  copy .env.example .env   (optional)  then  docker compose up --build -d
+# UI: http://localhost:5173  — see docs/RUNNING.md.
+# Config comes from the root .env (read automatically by compose); every value has a mock-friendly default.
+
+x-llm-env: &llm-env
+  LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+  LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-5}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  LLM_FALLBACKS: ${LLM_FALLBACKS:-true}
+
+x-agent: &agent
+  image: agentverse-agents
+  pull_policy: never  # built locally by agent-financial
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-c", "import grpc,os; grpc.channel_ready_future(grpc.insecure_channel('localhost:'+os.environ['GRPC_PORT'])).result(timeout=3)"]
+    interval: 10s
+    timeout: 5s
+    retries: 6
+    start_period: 10s
+
+x-http-health: &http-health
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 15s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agentverse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentverse}
+      POSTGRES_DB: ${POSTGRES_DB:-agentverse}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------- agents (one image, four containers)
+  agent-financial:
+    <<: *agent
+    build: ./agents
+    environment:
+      <<: *llm-env
+      AGENT_NAME: financial
+      GRPC_PORT: "50051"
+    ports:
+      - "50051:50051"
+
+  agent-technical:
+    <<: *agent
+    depends_on:
+      agent-financial:
+        condition: service_started  # same image: built once by agent-financial
+    environment:
+      <<: *llm-env
+      AGENT_NAME: technical
+      GRPC_PORT: "50052"
+    ports:
+      - "50052:50052"
+
+  agent-market:
+    <<: *agent
+    depends_on:
+      agent-financial:
+        condition: service_started
+    environment:
+      <<: *llm-env
+      AGENT_NAME: market
+      GRPC_PORT: "50053"
+    ports:
+      - "50053:50053"
+
+  agent-risk:
+    <<: *agent
+    depends_on:
+      agent-financial:
+        condition: service_started
+    environment:
+      <<: *llm-env
+      AGENT_NAME: risk
+      GRPC_PORT: "50054"
+    ports:
+      - "50054:50054"
+
+  # ---------------------------------------------------------------- report service (SOAP)
+  report-service:
+    build: ./report-service
+    restart: unless-stopped
+    environment:
+      PUBLIC_SOAP_URL: http://report-service:8003/soap
+      REPORTS_DIR: /data/reports
+      REPORTS_DB: /data/reports.db
+    ports:
+      - "8003:8003"
+    volumes:
+      - reports-data:/data
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health', timeout=3)"]
+
+  # ---------------------------------------------------------------- orchestrator (REST)
+  orchestrator:
+    build: ./orchestrator
+    restart: unless-stopped
+    environment:
+      <<: *llm-env
+      ORCH_DB: /data/orchestrator.db
+      AGENTS_MODE: grpc
+      AGENT_FINANCIAL_ADDR: agent-financial:50051
+      AGENT_TECHNICAL_ADDR: agent-technical:50052
+      AGENT_MARKET_ADDR: agent-market:50053
+      AGENT_RISK_ADDR: agent-risk:50054
+      AGENT_TIMEOUT_S: ${AGENT_TIMEOUT_S:-90}
+      MIN_AGENTS_OK: ${MIN_AGENTS_OK:-3}
+      REPORT_MODE: soap
+      REPORT_WSDL_URL: http://report-service:8003/soap?wsdl
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+    ports:
+      - "8002:8002"
+    volumes:
+      - orch-data:/data
+    depends_on:
+      agent-financial: { condition: service_healthy }
+      agent-technical: { condition: service_healthy }
+      agent-market: { condition: service_healthy }
+      agent-risk: { condition: service_healthy }
+      report-service: { condition: service_healthy }
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=3)"]
+
+  # ---------------------------------------------------------------- projects service (REST, used by the UI)
+  projects-service:
+    build: ./projects-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agentverse}:${POSTGRES_PASSWORD:-agentverse}@postgres:5432/${POSTGRES_DB:-agentverse}
+      ORCHESTRATOR_MODE: http
+      ORCHESTRATOR_URL: http://orchestrator:8002
+      CALLBACK_BASE_URL: http://projects-service:8001
+      REPORT_WSDL_URL: http://report-service:8003/soap?wsdl
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres: { condition: service_healthy }
+      orchestrator: { condition: service_healthy }
+      report-service: { condition: service_healthy }
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
+
+  # ---------------------------------------------------------------- web UI (nginx serves the build, proxies /api)
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      projects-service: { condition: service_healthy }
+    healthcheck:
+      <<: *http-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+
+volumes:
+  pgdata:
+  reports-data:
+  orch-data:

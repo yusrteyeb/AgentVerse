@@ -1,0 +1,8 @@
+grpcio>=1.66
+grpcio-tools>=1.66
+protobuf>=5.27
+pydantic>=2.7
+pydantic-settings>=2.3
+anthropic>=1.0
+pytest>=8
+pytest-asyncio>=0.24

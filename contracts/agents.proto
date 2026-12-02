@@ -1,0 +1,89 @@
+// AgentVerse — Agents gRPC contract (owner: Yusr). Source: docs/ARCHITECTURE.md §5.3.
+//
+// All four agents implement the same AgentService, each on its own port:
+//   financial :50051   technical :50052   market :50053   risk :50054
+//
+// Mandatory metrics per agent (names are exact; "currency" = the project's currency code):
+//   financial : initial_investment -> currency, monthly_operating_cost -> currency,
+//               revenue_year1 -> currency, break_even_months -> "months", roi_3y -> "%"
+//   technical : complexity -> "1-5", team_size -> "people", mvp_duration -> "months",
+//               tech_readiness -> "%"
+//   market    : tam -> currency, sam -> currency, som -> currency,
+//               competitors_count -> "count", demand_level -> "1-5"
+//   risk      : high_risks -> "count", medium_risks -> "count", low_risks -> "count",
+//               residual_risk -> "1-5"
+//
+// Score meaning (0-100, higher = more favourable):
+//   financial = financial viability
+//   technical = technical feasibility
+//   market    = market attractiveness
+//   risk      = higher = safer (risks well mitigable)
+//
+// Risk agent: findings = identified risks (with severity), recommendations = mitigation measures.
+//
+// gRPC errors: INVALID_ARGUMENT for an empty title/description,
+//              INTERNAL for LLM/parsing failures (message = short reason).
+
+syntax = "proto3";
+
+package agentverse.agents.v1;
+
+service AgentService {
+  rpc Analyze (AnalyzeRequest) returns (AnalyzeResponse);
+  rpc Health (HealthRequest) returns (HealthResponse);
+}
+
+message ProjectBrief {
+  string project_id = 1;
+  string title = 2;
+  string description = 3;
+  string sector = 4;
+  string target_market = 5;
+  double budget = 6;
+  string currency = 7;
+  int32 horizon_months = 8;
+  string assumptions = 9;      // empty string when none
+}
+
+message AnalyzeRequest {
+  string analysis_id = 1;
+  ProjectBrief project = 2;
+  string language = 3;         // "fr"
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  LOW = 1;
+  MEDIUM = 2;
+  HIGH = 3;
+}
+
+message Finding {
+  string title = 1;
+  string detail = 2;
+  Severity severity = 3;
+}
+
+message Metric {
+  string name = 1;
+  double value = 2;
+  string unit = 3;
+}
+
+message AnalyzeResponse {
+  string agent = 1;            // "financial" | "technical" | "market" | "risk"
+  int32 score = 2;             // 0-100, higher = more favourable
+  string summary = 3;
+  repeated Finding findings = 4;
+  repeated string recommendations = 5;
+  repeated Metric metrics = 6;
+  double confidence = 7;       // 0.0-1.0
+  string model = 8;            // e.g. "claude-sonnet-5-5" or "mock"
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  string agent = 1;
+  string status = 2;           // "SERVING"
+}
