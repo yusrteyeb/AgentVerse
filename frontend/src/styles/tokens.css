@@ -1,0 +1,53 @@
+/* AgentVerse design tokens */
+:root {
+  /* colours */
+  --color-primary: #1f7a8c;
+  --color-primary-hover: #19677a;
+  --color-primary-soft: #e6f1f3;
+  --color-text: #1e2a32;
+  --color-muted: #5b6b75;
+  --color-surface: #ffffff;
+  --color-background: #f4f7f8;
+  --color-border: #dde5e8;
+  --color-success: #2e8b57;
+  --color-success-soft: #e5f3eb;
+  --color-warning: #d99a1e;
+  --color-warning-soft: #fbf1dc;
+  --color-warning-text: #8a5d06;
+  --color-danger: #c0392b;
+  --color-danger-hover: #a53125;
+  --color-danger-soft: #f8e5e3;
+  --color-neutral-soft: #eef2f4;
+  --color-focus: #1f7a8c;
+
+  /* shape */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(30, 42, 50, 0.06);
+  --shadow-md: 0 4px 14px rgba(30, 42, 50, 0.08);
+
+  /* spacing scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.875rem;
+  --line-height: 1.55;
+
+  /* layout */
+  --container-width: 1120px;
+  --transition: 150ms ease;
+}
