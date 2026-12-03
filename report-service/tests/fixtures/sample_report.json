@@ -1,0 +1,172 @@
+{
+  "full": {
+    "analysisId": "8b0e7a52-4c1d-4f6e-9a3b-2d5c7e9f1a01",
+    "projectId": "3cf04045-3e3f-4d5f-b82c-46b2b3a8f231",
+    "projectTitle": "Épicerie fine en ligne « Sfax Gourmet »",
+    "projectDescription": "Plateforme de commande en ligne de produits du terroir tunisien (huile d’olive, harissa, dattes, pâtisseries) livrés en moins de 24 h dans le Grand Sfax, puis expédiés vers l’Europe. Le cœur de l’offre : des producteurs sélectionnés, une traçabilité complète et un emballage soigné pour les cadeaux d’entreprise.",
+    "sector": "E-commerce alimentaire",
+    "targetMarket": "Ménages urbains et entreprises du Grand Sfax, diaspora en Europe",
+    "budget": 85000.0,
+    "currency": "TND",
+    "horizonMonths": 18,
+    "overallScore": 64,
+    "verdict": "GO_WITH_CONDITIONS",
+    "executiveSummary": "Le projet « Épicerie fine en ligne Sfax Gourmet » obtient un score global de 64/100, soit un avis « Favorable sous conditions ». Le marché est attractif (demande estimée à 4/5) et la proposition de valeur — terroir, traçabilité, cadeaux d’entreprise — se distingue nettement des acteurs généralistes. La viabilité financière reste fragile : le point mort n’est atteint qu’au bout de ≈ 22 mois et dépend d’un panier moyen élevé. Les deux risques majeurs portent sur la logistique du froid et sur la réglementation de l’export alimentaire vers l’UE. Nous recommandons de lancer d’abord le marché local avec 15 producteurs, puis d’ouvrir l’export une fois la chaîne logistique validée.",
+    "section": [
+      {
+        "agent": "financial",
+        "score": 54,
+        "summary": "La viabilité financière est correcte mais tendue : un investissement initial de 61 000 TND, des charges mensuelles d’environ 4 800 TND et un point mort estimé à 22 mois. Le ROI à 3 ans (≈ 38 %) reste positif si le panier moyen dépasse 120 TND.",
+        "confidence": 0.74,
+        "finding": [
+          {"title": "Point mort tardif", "detail": "Avec 22 mois, le point mort dépasse l’horizon de 18 mois fixé par le porteur de projet ; une seconde levée est probable.", "severity": "HIGH"},
+          {"title": "Dépendance au panier moyen", "detail": "Sous 100 TND de panier moyen, la marge ne couvre plus les frais de livraison offerts.", "severity": "MEDIUM"},
+          {"title": "Saisonnalité favorable", "detail": "Le Ramadan et les fêtes de fin d’année concentrent près de 35 % du chiffre d’affaires attendu.", "severity": "LOW"}
+        ],
+        "recommendation": [
+          "Construire un plan de trésorerie mensuel sur 24 mois avec un scénario pessimiste (−30 % de ventes).",
+          "Fixer un minimum de commande de 80 TND pour la livraison gratuite.",
+          "Négocier 60 jours de délai de paiement auprès des producteurs partenaires."
+        ],
+        "metric": [
+          {"name": "initial_investment", "value": 61000, "unit": "TND"},
+          {"name": "monthly_operating_cost", "value": 4800, "unit": "TND"},
+          {"name": "revenue_year1", "value": 142500, "unit": "TND"},
+          {"name": "break_even_months", "value": 22, "unit": "months"},
+          {"name": "roi_3y", "value": 38.5, "unit": "%"}
+        ]
+      },
+      {
+        "agent": "technical",
+        "score": 78,
+        "summary": "La faisabilité technique est solide : une boutique e-commerce standard (Shopify ou WooCommerce) complétée par un module de traçabilité simple. Une équipe de 4 personnes peut livrer le MVP en 4 mois.",
+        "confidence": 0.82,
+        "finding": [
+          {"title": "Intégration du paiement en ligne", "detail": "Le paiement par carte tunisienne via Konnect ou Flouci doit être testé tôt ; l’export impose en plus Stripe ou PayPal.", "severity": "MEDIUM"},
+          {"title": "Pile technologique éprouvée", "detail": "Les briques envisagées sont matures et bien documentées.", "severity": "LOW"}
+        ],
+        "recommendation": [
+          "Démarrer sur une solution SaaS pour livrer le MVP en 4 mois plutôt que de développer sur mesure.",
+          "Prototyper l’intégration de paiement locale dès le premier sprint."
+        ],
+        "metric": [
+          {"name": "complexity", "value": 2, "unit": "1-5"},
+          {"name": "team_size", "value": 4, "unit": "people"},
+          {"name": "mvp_duration", "value": 4, "unit": "months"},
+          {"name": "tech_readiness", "value": 85, "unit": "%"}
+        ]
+      },
+      {
+        "agent": "market",
+        "score": 71,
+        "summary": "Le marché est attractif : la demande en produits du terroir premium progresse, en particulier pour les cadeaux d’entreprise et auprès de la diaspora. La concurrence en ligne reste peu structurée.",
+        "confidence": 0.69,
+        "finding": [
+          {"title": "Concurrence fragmentée", "detail": "Neuf concurrents identifiés, aucun ne combine terroir, traçabilité et livraison en 24 h.", "severity": "LOW"},
+          {"title": "Coût d’acquisition élevé à l’export", "detail": "Toucher la diaspora en Europe demande des campagnes ciblées dont le coût par client est encore inconnu.", "severity": "MEDIUM"}
+        ],
+        "recommendation": [
+          "Mener 30 entretiens avec des responsables achats d’entreprises sfaxiennes avant le lancement.",
+          "Lancer une page d’attente → mesurer l’intérêt de la diaspora avant d’ouvrir l’export."
+        ],
+        "metric": [
+          {"name": "tam", "value": 48000000, "unit": "TND"},
+          {"name": "sam", "value": 6500000, "unit": "TND"},
+          {"name": "som", "value": 390000, "unit": "TND"},
+          {"name": "competitors_count", "value": 9, "unit": "count"},
+          {"name": "demand_level", "value": 4, "unit": "1-5"}
+        ]
+      },
+      {
+        "agent": "risk",
+        "score": 52,
+        "summary": "Le profil de risque est correct : deux risques élevés (logistique du froid, réglementation export), un risque moyen et un faible. Le risque résiduel reste de 3/5 après mesures.",
+        "confidence": 0.71,
+        "finding": [
+          {"title": "Rupture de la chaîne du froid", "detail": "Les pâtisseries et certains fromages exigent une livraison réfrigérée que les transporteurs locaux ne garantissent pas.", "severity": "HIGH"},
+          {"title": "Réglementation de l’export alimentaire vers l’UE", "detail": "Certificats sanitaires, étiquetage en français et en anglais, contrôles douaniers : délais et coûts à anticiper.", "severity": "HIGH"},
+          {"title": "Dépendance à quelques producteurs", "detail": "Trois producteurs représentent 60 % de l’assortiment prévu.", "severity": "MEDIUM"},
+          {"title": "Risque de change sur l’export", "detail": "Les ventes en € exposent la marge aux variations du dinar.", "severity": "LOW"}
+        ],
+        "recommendation": [
+          "Limiter la première année aux produits secs et à l’huile d’olive, sans chaîne du froid.",
+          "Faire valider le dossier export par un transitaire agréé avant toute vente vers l’UE.",
+          "Signer des accords-cadres avec au moins deux producteurs par catégorie."
+        ],
+        "metric": [
+          {"name": "high_risks", "value": 2, "unit": "count"},
+          {"name": "medium_risks", "value": 1, "unit": "count"},
+          {"name": "low_risks", "value": 1, "unit": "count"},
+          {"name": "residual_risk", "value": 3, "unit": "1-5"}
+        ]
+      }
+    ],
+    "keyRisk": [
+      "Rupture de la chaîne du froid",
+      "Réglementation de l’export alimentaire vers l’UE",
+      "Point mort tardif",
+      "Dépendance à quelques producteurs",
+      "Intégration du paiement en ligne"
+    ],
+    "nextStep": [
+      "Limiter la première année aux produits secs et à l’huile d’olive, sans chaîne du froid.",
+      "Faire valider le dossier export par un transitaire agréé avant toute vente vers l’UE.",
+      "Signer des accords-cadres avec au moins deux producteurs par catégorie.",
+      "Construire un plan de trésorerie mensuel sur 24 mois avec un scénario pessimiste (−30 % de ventes).",
+      "Démarrer sur une solution SaaS pour livrer le MVP en 4 mois plutôt que de développer sur mesure.",
+      "Mener 30 entretiens avec des responsables achats d’entreprises sfaxiennes avant le lancement."
+    ],
+    "missingAgent": []
+  },
+  "partial": {
+    "analysisId": "c41d9f30-77aa-4b8e-b0c2-5e6f7a8b9c02",
+    "projectId": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c03",
+    "projectTitle": "Drones agricoles & capteurs <IoT> pour oliveraies",
+    "projectDescription": "Surveillance des oliveraies par drones et capteurs connectés pour détecter le stress hydrique et la mouche de l’olive.",
+    "sector": "Agritech",
+    "targetMarket": "Oléiculteurs du Centre et du Sahel",
+    "budget": 250000.0,
+    "currency": "EUR",
+    "horizonMonths": 24,
+    "overallScore": 47,
+    "verdict": "NO_GO",
+    "executiveSummary": "Analyse partielle (2 agents sur 4) : le score de 47/100 conduit à un avis « Défavorable ». La complexité technique est élevée et le profil de risque préoccupant ; les volets financier et marché n’ont pas pu être évalués.",
+    "section": [
+      {
+        "agent": "risk",
+        "score": 38,
+        "summary": "Profil de risque fragile : trois risques élevés, dont l’homologation des drones.",
+        "confidence": 0.62,
+        "finding": [
+          {"title": "Homologation des drones", "detail": "L’usage de drones est soumis à autorisation du ministère de la Défense.", "severity": "HIGH"},
+          {"title": "Vol et vandalisme des capteurs", "detail": "Les capteurs installés en plein champ sont exposés.", "severity": "HIGH"},
+          {"title": "Adoption par les agriculteurs", "detail": "Faible culture numérique dans la cible.", "severity": "HIGH"}
+        ],
+        "recommendation": ["Obtenir un avis juridique sur l’homologation avant tout achat de matériel."],
+        "metric": [
+          {"name": "high_risks", "value": 3, "unit": "count"},
+          {"name": "medium_risks", "value": 0, "unit": "count"},
+          {"name": "low_risks", "value": 0, "unit": "count"},
+          {"name": "residual_risk", "value": 4, "unit": "1-5"}
+        ]
+      },
+      {
+        "agent": "technical",
+        "score": 55,
+        "summary": "Faisabilité technique moyenne : la fusion des données drones et capteurs demande des compétences rares.",
+        "confidence": 0.7,
+        "finding": [],
+        "recommendation": [],
+        "metric": [
+          {"name": "complexity", "value": 4, "unit": "1-5"},
+          {"name": "team_size", "value": 7, "unit": "people"},
+          {"name": "mvp_duration", "value": 9, "unit": "months"},
+          {"name": "tech_readiness", "value": 60, "unit": "%"}
+        ]
+      }
+    ],
+    "keyRisk": ["Homologation des drones", "Vol et vandalisme des capteurs", "Adoption par les agriculteurs"],
+    "nextStep": [],
+    "missingAgent": ["financial", "market"]
+  }
+}
