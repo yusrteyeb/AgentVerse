@@ -1,0 +1,489 @@
+openapi: 3.1.0
+info:
+  title: AgentVerse Projects Service
+  version: 1.0.0
+  description: |
+    REST API of the Projects Service (owner: Chedly). Stores startup projects, triggers
+    analyses on the Orchestrator and serves the PDF report. The Web UI only talks to this
+    service, through the `/api` proxy which strips the prefix.
+    Source of truth: docs/ARCHITECTURE.md §4 and §5.1.
+servers:
+  - url: http://localhost:8001
+tags:
+  - name: health
+  - name: projects
+  - name: analysis
+  - name: report
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness check
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /projects:
+    get:
+      tags: [projects]
+      operationId: listProjects
+      summary: List projects (sorted by updated_at desc)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ProjectStatus"
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive search in title and description
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Page of projects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    post:
+      tags: [projects]
+      operationId: createProject
+      summary: Create a project (status DRAFT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /projects/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      tags: [projects]
+      operationId: getProject
+      summary: Get one project
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [projects]
+      operationId: updateProject
+      summary: Replace the editable fields of a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [projects]
+      operationId: deleteProject
+      summary: Delete a project
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /projects/{id}/analyze:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      tags: [analysis]
+      operationId: analyzeProject
+      summary: Start (or re-run) an analysis on the Orchestrator
+      responses:
+        "202":
+          description: Analysis accepted; project is now ANALYZING
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /projects/{id}/analysis:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      tags: [analysis]
+      operationId: getProjectAnalysis
+      summary: Current analysis of the project (proxied from the Orchestrator)
+      responses:
+        "200":
+          description: AnalysisView
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                description: Proxied as-is from Orchestrator, see contracts/orchestrator.openapi.yaml
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+    patch:
+      tags: [analysis]
+      operationId: analysisCallback
+      summary: Internal callback sent by the Orchestrator when an analysis ends
+      security:
+        - internalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisCallback"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          description: Missing or invalid X-Internal-Token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: analysis_id does not match the project's current analysis_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /projects/{id}/report:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      tags: [report]
+      operationId: downloadProjectReport
+      summary: Download the last PDF report (fetched from the Report Service via SOAP GetReport)
+      responses:
+        "200":
+          description: PDF report
+          headers:
+            Content-Disposition:
+              description: 'attachment; filename="<fileName>"'
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Project has no report, or the report was not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+
+  parameters:
+    ProjectId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    NotFound:
+      description: Project not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Project is ANALYZING
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadGateway:
+      description: Downstream service (Orchestrator or Report Service) unreachable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          const: ok
+        service:
+          type: string
+          const: projects-service
+
+    ProjectStatus:
+      type: string
+      enum: [DRAFT, ANALYZING, DONE, FAILED]
+
+    Verdict:
+      type: string
+      enum: [GO, GO_WITH_CONDITIONS, NO_GO]
+
+    ProjectCreate:
+      type: object
+      description: Editable fields of a project (also the ProjectBrief sent to the Orchestrator).
+      required: [title, description, sector, target_market, budget]
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 120
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        sector:
+          type: string
+          minLength: 2
+          maxLength: 60
+          examples: [FinTech]
+        target_market:
+          type: string
+          minLength: 2
+          maxLength: 200
+          examples: [PME tunisiennes]
+        budget:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+          default: TND
+        horizon_months:
+          type: integer
+          minimum: 1
+          maximum: 120
+          default: 12
+        assumptions:
+          type: [string, "null"]
+          maxLength: 3000
+          default: null
+          description: The owner's own hypotheses
+
+    Project:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - sector
+        - target_market
+        - budget
+        - currency
+        - horizon_months
+        - assumptions
+        - status
+        - analysis_id
+        - report_id
+        - overall_score
+        - verdict
+        - last_error
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 3
+          maxLength: 120
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        sector:
+          type: string
+          minLength: 2
+          maxLength: 60
+        target_market:
+          type: string
+          minLength: 2
+          maxLength: 200
+        budget:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+        horizon_months:
+          type: integer
+          minimum: 1
+          maximum: 120
+        assumptions:
+          type: [string, "null"]
+          maxLength: 3000
+        status:
+          $ref: "#/components/schemas/ProjectStatus"
+        analysis_id:
+          type: [string, "null"]
+          description: Current/last analysis
+        report_id:
+          type: [string, "null"]
+          description: Last report
+        overall_score:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100
+        verdict:
+          anyOf:
+            - $ref: "#/components/schemas/Verdict"
+            - type: "null"
+        last_error:
+          type: [string, "null"]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ProjectList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        total:
+          type: integer
+          minimum: 0
+
+    AnalyzeAccepted:
+      type: object
+      required: [project_id, analysis_id, status]
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        analysis_id:
+          type: string
+        status:
+          type: string
+          const: ANALYZING
+
+    AnalysisCallback:
+      type: object
+      description: Sent by the Orchestrator to callback_url with header X-Internal-Token.
+      required: [analysis_id, status]
+      properties:
+        analysis_id:
+          type: string
+        status:
+          type: string
+          enum: [DONE, FAILED]
+        overall_score:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100
+        verdict:
+          anyOf:
+            - $ref: "#/components/schemas/Verdict"
+            - type: "null"
+        report_id:
+          type: [string, "null"]
+        error:
+          type: [string, "null"]
+
+    Error:
+      type: object
+      required: [detail]
+      description: FastAPI error body. `detail` is a string, or a list of validation errors for 422.
+      properties:
+        detail:
+          anyOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                additionalProperties: true

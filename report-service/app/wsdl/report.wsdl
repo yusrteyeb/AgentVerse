@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AgentVerse Report Service - SOAP 1.1, document/literal wrapped (owner: Chedly).
+  Source of truth: docs/ARCHITECTURE.md §5.4.
+  Faults are generic SOAP 1.1 soap:Fault (HTTP 500):
+    soap:Client + "REPORT_NOT_FOUND"            unknown reportId
+    soap:Client + "INVALID_REQUEST: <reason>"   bad input
+    soap:Server                                 unexpected error
+-->
+<wsdl:definitions
+    name="ReportService"
+    targetNamespace="http://agentverse.local/report/v1"
+    xmlns:tns="http://agentverse.local/report/v1"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://agentverse.local/report/v1"
+                elementFormDefault="qualified">
+
+      <!-- ===== Shared types ===== -->
+
+      <xsd:complexType name="Finding">
+        <xsd:sequence>
+          <xsd:element name="title" type="xsd:string"/>
+          <xsd:element name="detail" type="xsd:string"/>
+          <!-- LOW | MEDIUM | HIGH -->
+          <xsd:element name="severity" type="xsd:string"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:complexType name="Metric">
+        <xsd:sequence>
+          <xsd:element name="name" type="xsd:string"/>
+          <xsd:element name="value" type="xsd:double"/>
+          <xsd:element name="unit" type="xsd:string"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:complexType name="AgentSection">
+        <xsd:sequence>
+          <xsd:element name="agent" type="xsd:string"/>
+          <xsd:element name="score" type="xsd:int"/>
+          <xsd:element name="summary" type="xsd:string"/>
+          <xsd:element name="confidence" type="xsd:double"/>
+          <xsd:element name="finding" type="tns:Finding" minOccurs="0" maxOccurs="unbounded"/>
+          <xsd:element name="recommendation" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+          <xsd:element name="metric" type="tns:Metric" minOccurs="0" maxOccurs="unbounded"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:complexType name="ReportInfo">
+        <xsd:sequence>
+          <xsd:element name="reportId" type="xsd:string"/>
+          <xsd:element name="analysisId" type="xsd:string"/>
+          <xsd:element name="fileName" type="xsd:string"/>
+          <xsd:element name="sizeBytes" type="xsd:long"/>
+          <xsd:element name="createdAt" type="xsd:dateTime"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <!-- ===== GenerateReport ===== -->
+
+      <xsd:element name="GenerateReportRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="analysisId" type="xsd:string"/>
+            <xsd:element name="projectId" type="xsd:string"/>
+            <xsd:element name="projectTitle" type="xsd:string"/>
+            <xsd:element name="projectDescription" type="xsd:string"/>
+            <xsd:element name="sector" type="xsd:string"/>
+            <xsd:element name="targetMarket" type="xsd:string"/>
+            <xsd:element name="budget" type="xsd:double"/>
+            <xsd:element name="currency" type="xsd:string"/>
+            <xsd:element name="horizonMonths" type="xsd:int"/>
+            <xsd:element name="overallScore" type="xsd:int"/>
+            <xsd:element name="verdict" type="xsd:string"/>
+            <xsd:element name="executiveSummary" type="xsd:string"/>
+            <xsd:element name="section" type="tns:AgentSection" minOccurs="0" maxOccurs="unbounded"/>
+            <xsd:element name="keyRisk" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+            <xsd:element name="nextStep" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+            <xsd:element name="missingAgent" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="GenerateReportResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="reportId" type="xsd:string"/>
+            <xsd:element name="fileName" type="xsd:string"/>
+            <xsd:element name="sizeBytes" type="xsd:long"/>
+            <xsd:element name="createdAt" type="xsd:dateTime"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <!-- ===== GetReport ===== -->
+
+      <xsd:element name="GetReportRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="reportId" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="GetReportResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="reportId" type="xsd:string"/>
+            <xsd:element name="projectId" type="xsd:string"/>
+            <xsd:element name="fileName" type="xsd:string"/>
+            <xsd:element name="content" type="xsd:base64Binary"/>
+            <xsd:element name="createdAt" type="xsd:dateTime"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <!-- ===== ListReports ===== -->
+
+      <xsd:element name="ListReportsRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="projectId" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="ListReportsResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="report" type="tns:ReportInfo" minOccurs="0" maxOccurs="unbounded"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+    </xsd:schema>
+  </wsdl:types>
+
+  <!-- ===== Messages ===== -->
+
+  <wsdl:message name="GenerateReportInput">
+    <wsdl:part name="parameters" element="tns:GenerateReportRequest"/>
+  </wsdl:message>
+  <wsdl:message name="GenerateReportOutput">
+    <wsdl:part name="parameters" element="tns:GenerateReportResponse"/>
+  </wsdl:message>
+
+  <wsdl:message name="GetReportInput">
+    <wsdl:part name="parameters" element="tns:GetReportRequest"/>
+  </wsdl:message>
+  <wsdl:message name="GetReportOutput">
+    <wsdl:part name="parameters" element="tns:GetReportResponse"/>
+  </wsdl:message>
+
+  <wsdl:message name="ListReportsInput">
+    <wsdl:part name="parameters" element="tns:ListReportsRequest"/>
+  </wsdl:message>
+  <wsdl:message name="ListReportsOutput">
+    <wsdl:part name="parameters" element="tns:ListReportsResponse"/>
+  </wsdl:message>
+
+  <!-- ===== Port type (faults are generic soap:Fault, not declared) ===== -->
+
+  <wsdl:portType name="ReportServicePortType">
+    <wsdl:operation name="GenerateReport">
+      <wsdl:input message="tns:GenerateReportInput"/>
+      <wsdl:output message="tns:GenerateReportOutput"/>
+    </wsdl:operation>
+    <wsdl:operation name="GetReport">
+      <wsdl:input message="tns:GetReportInput"/>
+      <wsdl:output message="tns:GetReportOutput"/>
+    </wsdl:operation>
+    <wsdl:operation name="ListReports">
+      <wsdl:input message="tns:ListReportsInput"/>
+      <wsdl:output message="tns:ListReportsOutput"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <!-- ===== SOAP 1.1 binding, document/literal ===== -->
+
+  <wsdl:binding name="ReportServiceBinding" type="tns:ReportServicePortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GenerateReport">
+      <soap:operation soapAction="http://agentverse.local/report/v1/GenerateReport" style="document"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="GetReport">
+      <soap:operation soapAction="http://agentverse.local/report/v1/GetReport" style="document"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ListReports">
+      <soap:operation soapAction="http://agentverse.local/report/v1/ListReports" style="document"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <!-- ===== Service ===== -->
+
+  <wsdl:service name="ReportService">
+    <wsdl:port name="ReportServicePort" binding="tns:ReportServiceBinding">
+      <soap:address location="http://localhost:8003/soap"/>
+    </wsdl:port>
+  </wsdl:service>
+
+</wsdl:definitions>
